@@ -59,6 +59,17 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: files
-      - run: find files -type f -exec gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "KinoWriter $GITHUB_REF_NAME" --notes "See docs/INSTALL.md and docs/TESTING.md." {} +
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+        run: |
+          find files -type f -exec sha256sum {} + | sed 's| .*/| |' > SHA256SUMS.txt
+          base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME"
+          cat > notes.md <<NOTES
+          First test release of KinoWriter, a free, offline screenwriting app.
+
+          **Windows:** \`.msi\`. **macOS:** \`.dmg\`. **Linux:** \`.AppImage\`, \`.deb\` or \`.rpm\`.
+
+          The installers are not code-signed, so Windows and macOS will warn you: see the [install guide]($base/docs/INSTALL.md). macOS and Linux have not been tried by a person yet. Please test on a copy of your script: [testing guide]($base/docs/TESTING.md).
+          NOTES
+          find files -type f -exec gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "KinoWriter $GITHUB_REF_NAME" --notes-file notes.md SHA256SUMS.txt {} +
