@@ -2,7 +2,7 @@
   import { invoke } from '@tauri-apps/api/core';
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { baseKeymap, chainCommands } from 'prosemirror-commands';
-  import { history, redo, undo } from 'prosemirror-history';
+  import { closeHistory, history, redo, undo } from 'prosemirror-history';
   import { keymap } from 'prosemirror-keymap';
   import type { Node } from 'prosemirror-model';
   import { EditorState, Plugin, type Command } from 'prosemirror-state';
@@ -147,6 +147,13 @@
         editable: () => writable,
         attributes: { 'aria-label': 'Screenplay', spellcheck: 'true' },
         clipboardTextParser: (text) => pasteLines(text),
+        // other apps' HTML runs lines together (Word, browsers), so take their plain text
+        handlePaste(v, e) {
+          const text = e.clipboardData?.getData('text/plain');
+          if (!text || e.clipboardData!.getData('text/html').includes('data-t=')) return false;
+          v.dispatch(closeHistory(v.state.tr).replaceSelection(pasteLines(text)).scrollIntoView());
+          return true;
+        },
         handleDOMEvents: {
           // the element pill sits left of the current line
           mousedown(_v, e) {
@@ -174,7 +181,10 @@
   });
 </script>
 
-<svelte:window onpointerdown={(e) => pop && !popEl?.contains(e.target as globalThis.Node) && (pop = null)} />
+<!-- a reload would skip the save on close and lose the last keystrokes -->
+<svelte:window
+  onkeydown={(e) => (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r')) && e.preventDefault()}
+  onpointerdown={(e) => pop && !popEl?.contains(e.target as globalThis.Node) && (pop = null)} />
 
 <header class="slate">
   <div class="scenename"><small>SCENE</small><b>{scene || '—'}</b></div>

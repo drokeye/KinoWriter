@@ -4,5 +4,6 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   plugins: [svelte()],
   clearScreen: false,
-  server: { port: 1420, strictPort: true },
+  // watching the Rust build output fails on Windows file locks
+  server: { port: 1420, strictPort: true, watch: { ignored: ['**/src-tauri/**'] } },
 });
