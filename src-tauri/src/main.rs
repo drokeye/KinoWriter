@@ -110,11 +110,11 @@ fn backup_get(app: App) -> Option<String> {
     backup_folder(&app).map(|p| p.display().to_string())
 }
 #[tauri::command]
-async fn backup_choose(app: App, off: bool) -> Result<Option<String>> {
+async fn backup_choose(app: App, window: tauri::WebviewWindow, off: bool) -> Result<Option<String>> {
     let chosen = if off {
         String::new()
     } else {
-        let Some(folder) = app.dialog().file().blocking_pick_folder() else { return Ok(backup_get(app)) };
+        let Some(folder) = app.dialog().file().set_parent(&window).blocking_pick_folder() else { return Ok(backup_get(app)) };
         folder.into_path().map_err(text)?.display().to_string()
     };
     store::save(&data_dir(&app)?.join("backup.txt"), &chosen).map_err(text)?;
@@ -123,10 +123,11 @@ async fn backup_choose(app: App, off: bool) -> Result<Option<String>> {
 
 /// Writes wherever the writer picks in the system's save dialog.
 #[tauri::command]
-async fn export(app: App, name: &str, extension: &str, bytes: Vec<u8>) -> Result<Option<String>> {
+async fn export(app: App, window: tauri::WebviewWindow, name: &str, extension: &str, bytes: Vec<u8>) -> Result<Option<String>> {
     let Some(file) = app
         .dialog()
         .file()
+        .set_parent(&window)
         .set_file_name(format!("{name}.{extension}"))
         .add_filter(extension.to_uppercase(), &[extension])
         .blocking_save_file()
@@ -146,10 +147,11 @@ struct Imported {
 }
 
 #[tauri::command]
-async fn import(app: App) -> Result<Option<Imported>> {
+async fn import(app: App, window: tauri::WebviewWindow) -> Result<Option<Imported>> {
     let Some(file) = app
         .dialog()
         .file()
+        .set_parent(&window)
         .add_filter("Screenplays", &["fountain", "fdx", "kwr", "json", "txt", "spmd"])
         .blocking_pick_file()
     else {
