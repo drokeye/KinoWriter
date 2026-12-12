@@ -57,8 +57,8 @@ test('INT. and EXT. make a scene heading', () => {
 
 test('paste makes one line per text line, undone in one step', () => {
   const start = make('action');
-  const pasted = start.apply(start.tr.replaceSelection(pasteLines('A\r\nB\n\nC')));
-  expect(lines(pasted)).toEqual([['action', 'A'], ['action', 'B'], ['action', 'C']]);
+  const pasted = start.apply(start.tr.replaceSelection(pasteLines('a one\r\nb two\n\nc three')));
+  expect(lines(pasted)).toEqual([['action', 'a one'], ['action', 'b two'], ['action', 'c three']]);
   expect(lines(run(pasted, undo).state)).toEqual([['action', '']]);
 });
 

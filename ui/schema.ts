@@ -1,27 +1,34 @@
 import { Schema } from 'prosemirror-model';
-
-// order = Ctrl+1..6
-export const ELEMENTS = ['scene', 'action', 'character', 'paren', 'dialogue', 'transition'] as const;
-export type Element = (typeof ELEMENTS)[number];
-
-export const LABELS: Record<Element, string> = {
-  scene: 'Scene',
-  action: 'Action',
-  character: 'Character',
-  paren: 'Parenthetical',
-  dialogue: 'Dialogue',
-  transition: 'Transition',
-};
+import { ELEMENTS, LABELS, type Element } from './model';
 
 export const schema = new Schema({
   nodes: {
     doc: { content: 'line+' },
     line: {
       content: 'text*',
-      marks: '',
-      attrs: { type: { default: 'action' } },
+      attrs: {
+        type: { default: 'action' },
+        num: { default: null },
+        rev: { default: null },
+        omitted: { default: null },
+        dual: { default: null },
+        color: { default: null },
+        lock: { default: null },
+      },
       defining: true,
-      toDOM: (node) => ['p', { class: node.attrs.type, 'data-t': LABELS[node.attrs.type as Element] }, 0],
+      toDOM: (node) => {
+        const { type, num, omitted, dual, color, rev } = node.attrs;
+        return [
+          'p',
+          {
+            class: [type, omitted && 'omitted', dual && 'dual', rev && 'revised'].filter(Boolean).join(' '),
+            'data-t': LABELS[type as Element],
+            'data-num': num,
+            style: color ? `--scene:${color}` : null,
+          },
+          0,
+        ];
+      },
       parseDOM: [
         {
           tag: 'p',
@@ -30,5 +37,10 @@ export const schema = new Schema({
       ],
     },
     text: {},
+  },
+  marks: {
+    bold: { toDOM: () => ['strong', 0], parseDOM: [{ tag: 'strong' }, { tag: 'b' }] },
+    italic: { toDOM: () => ['em', 0], parseDOM: [{ tag: 'em' }, { tag: 'i' }] },
+    underline: { toDOM: () => ['u', 0], parseDOM: [{ tag: 'u' }] },
   },
 });
