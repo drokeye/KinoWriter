@@ -11,6 +11,7 @@ A free, open-source, offline screenwriting app for desktop, built with Rust and 
 - Autosave, backups and draft history, stored on your machine
 - Fountain, Final Draft (FDX), PDF and Word export
 - Production revisions: locked pages, revision colours, scene numbers
+- Optional, customisable Discord Rich Presence (off by default)
 - No accounts, no telemetry, no subscription
 
 The full plan is in the [design spec](docs/superpowers/specs/2026-12-12-slugline-design.md).
