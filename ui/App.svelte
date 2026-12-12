@@ -3,14 +3,14 @@
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { onMount, tick } from 'svelte';
   import { actions, keyOf, MENUS, pressed, showKey, type Action } from './actions';
-  import { asking, confirmed } from './ask.svelte';
+  import { ask, asking, confirmed } from './ask.svelte';
   import Dialogs from './Dialogs.svelte';
   import { createEditor } from './editor';
   import { PAGE_CSS, pagesHtml } from './formats';
   import Library from './Library.svelte';
   import logo from './assets/logo.png';
   import { ELEMENTS, LABELS, REVISION_COLORS, type Element } from './model';
-  import { currentPage, doc, edited, flush, jump, loadPrefs, moved, openScript, prefs, resolveConflict, script, type ProjectInfo, setEditor, snapshot, ui } from './session.svelte';
+  import { currentPage, doc, edited, flush, jump, loadPrefs, moved, openScript, prefs, resolveConflict, savePrefs, script, type ProjectInfo, setEditor, snapshot, ui, unsaved } from './session.svelte';
   import { countWords } from './tools';
   import Views from './Views.svelte';
 
@@ -136,6 +136,14 @@
       }
       unlisten = await getCurrentWindow().onCloseRequested(async (event) => {
         if (ui.screen !== 'script') return;
+        if (unsaved() && !prefs.quitWithoutAsking) {
+          const answer = await ask({ title: 'Quit KinoWriter?', text: 'Your latest changes are not saved yet. They will be saved before the app closes.', ok: 'Save and quit', never: true });
+          if (answer === null) return event.preventDefault();
+          if (answer === 'never') {
+            prefs.quitWithoutAsking = true;
+            await savePrefs();
+          }
+        }
         if (await flush()) await snapshot();
         else if (!(await confirmed({ title: 'Not saved', text: 'Your latest changes could not be saved. Close anyway?', ok: 'Close' }))) event.preventDefault();
       });
@@ -265,11 +273,12 @@
   {#if asking.question}
     {@const q = asking.question}
     <div class="shade">
-      <form class="dialog" aria-label={q.title} onsubmit={(e) => (e.preventDefault(), q.done(q.input === undefined ? '' : String(new FormData(e.currentTarget).get('answer')).trim()))}>
+      <form class="dialog" aria-label={q.title} onsubmit={(e) => (e.preventDefault(), q.done(q.input !== undefined ? String(new FormData(e.currentTarget).get('answer')).trim() : new FormData(e.currentTarget).has('never') ? 'never' : ''))}>
         <h2>{q.title}</h2>
         {#if q.text}<p>{q.text}</p>{/if}
         <!-- svelte-ignore a11y_autofocus -->
         {#if q.input !== undefined}<input name="answer" value={q.input} required autofocus aria-label={q.title} />{/if}
+        {#if q.never}<label class="check"><input type="checkbox" name="never" /> Never show this again</label>{/if}
         <div class="buttons">
           <button type="button" onclick={() => q.done(null)}>Cancel</button>
           <!-- svelte-ignore a11y_autofocus -->

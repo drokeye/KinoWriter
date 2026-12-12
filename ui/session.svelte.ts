@@ -31,6 +31,8 @@ export const prefs = $state({
   templates: [] as Template[],
   /** words written per day */
   days: {} as Record<string, number>,
+  /** "never show this again" on the unsaved-changes prompt */
+  quitWithoutAsking: false,
   last: null as { project: string; script: string } | null,
 });
 
@@ -82,7 +84,7 @@ export async function loadPrefs() {
   applyTheme();
 }
 export function savePrefs() {
-  invoke('settings_save', { data: JSON.stringify($state.snapshot(prefs)) }).catch((e) => toast(`Settings were not saved: ${e}`));
+  return invoke<void>('settings_save', { data: JSON.stringify($state.snapshot(prefs)) }).catch((e) => toast(`Settings were not saved: ${e}`));
 }
 export function applyTheme() {
   document.documentElement.dataset.theme = prefs.theme;
@@ -125,6 +127,8 @@ export function markDirty() {
   // not reset on each key, so steady typing still saves every 2 s
   saveTimer ??= setTimeout(flush, 2000);
 }
+
+export const unsaved = () => dirty;
 
 export function edited() {
   markDirty();

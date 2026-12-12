@@ -4,7 +4,7 @@
 
 A free, open-source, offline screenwriting app for desktop, built with Rust and Tauri.
 
-**Status: 1.0.0, first test release.** Windows is built and tested. macOS and Linux builds come from GitHub Actions and are not tested yet.
+**Status: 1.0.1, first test release.** GitHub Actions builds the Windows, macOS and Linux installers and checks that each one starts. Only Windows has been tried by a person.
 
 - [Install](docs/INSTALL.md)
 - [Testing guide](docs/TESTING.md)

@@ -1,4 +1,4 @@
-# Testing KinoWriter 1.0.0
+# Testing KinoWriter 1.0.1
 
 Please use a copy of a script, not your only one.
 
@@ -7,7 +7,7 @@ Please use a copy of a script, not your only one.
 1. **New project**, choose a template, create.
 2. Type a scene: `INT. SHOP - NIGHT`, Enter, some action, Enter, Tab, a name, Enter, a line of dialogue.
 3. Write until there are two pages. Check the page breaks, `(MORE)` and `(CONT'D)`.
-4. Close the app straight after typing. Reopen it: is every word there?
+4. Close the app within a second of typing. It should ask before quitting. Reopen it: is every word there? Close again after a few seconds: it should not ask.
 5. **File > Export** as PDF, Word and Final Draft. Open them in the programs you use.
 6. **File > Print**, to "Microsoft Print to PDF" or a printer.
 7. **File > Import** a Fountain or FDX script of your own.

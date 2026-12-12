@@ -362,7 +362,7 @@
         <li>Press Esc, then Tab, to move from the page to the rest of the window.</li>
       </ul>
     {:else if d === 'about'}
-      <h2>KinoWriter 1.0.0</h2>
+      <h2>KinoWriter 1.0.1</h2>
       <p>A free, open-source screenwriting app. MIT licence.</p>
       <p>Your scripts stay on this computer. KinoWriter makes no network connections; Discord presence, if you turn it on, goes through the Discord app on this computer.</p>
       <p>Courier Prime font: SIL Open Font License.</p>
