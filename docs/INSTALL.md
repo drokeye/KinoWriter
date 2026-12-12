@@ -17,11 +17,11 @@ Uninstall from **Settings > Apps**.
 ## macOS (untested)
 
 1. Open the `.dmg` and drag KinoWriter to Applications.
-2. The build is not notarised by Apple, so macOS will refuse the first launch. Open **System Settings > Privacy & Security** and choose **Open Anyway**.
+2. The build is not notarised by Apple, so macOS will refuse the first launch. Open **System Settings > Privacy & Security** and choose **Open Anyway**. If it says the app is damaged, run `xattr -cr /Applications/KinoWriter.app` in Terminal and open it again.
 
 ## Linux (untested)
 
-- `.AppImage`: make it executable (`chmod +x KinoWriter*.AppImage`) and run it.
+- `.AppImage`: make it executable (`chmod +x KinoWriter*.AppImage`) and run it. Ubuntu 24.04 needs `sudo apt install libfuse2t64` first.
 - `.deb`: `sudo apt install ./KinoWriter*.deb`
 - `.rpm`: `sudo dnf install ./KinoWriter*.rpm`
 
