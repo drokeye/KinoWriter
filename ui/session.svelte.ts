@@ -7,7 +7,7 @@ import { pagesHtml, type RenderOptions } from './formats';
 import { layout, PAPER, type Layout } from './layout';
 import { LABELS, type Element, type Line, type Script, type Template } from './model';
 import { newScript, parseScript, serialize } from './script';
-import { countWords } from './tools';
+import { countWords, markRevised } from './tools';
 
 export interface ProjectInfo { name: string; archived: boolean; scripts: { name: string; modified: number }[] }
 
@@ -142,7 +142,7 @@ export function jump(line: number, from = 0, to = from) {
 }
 
 export function setLines(lines: Line[]) {
-  editor!.setLines(lines);
+  editor!.setLines(markRevised(editor!.lines(), lines, doc.meta.settings.revision));
   refresh();
 }
 

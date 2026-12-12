@@ -165,3 +165,10 @@ export function startRevision(script: Script, date: string): Script {
   const set = script.settings.revision + 1;
   return { ...script, settings: { ...script.settings, revision: set, status: 'revision', revisions: [...script.settings.revisions, { set, date }] } };
 }
+
+/** whole-script edits (replace, rename, reorder, restore) carry the revision's mark too */
+export function markRevised(before: Line[], after: Line[], set: number): Line[] {
+  if (!set) return after;
+  const added = new Set(compare(before, after).filter((c) => c.kind === 'added').map((c) => c.line));
+  return after.map((l) => (added.has(l) ? { ...l, rev: set } : l));
+}

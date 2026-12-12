@@ -10,7 +10,7 @@
   import Library from './Library.svelte';
   import logo from './assets/logo.png';
   import { ELEMENTS, LABELS, REVISION_COLORS, type Element } from './model';
-  import { currentPage, doc, edited, flush, jump, loadPrefs, moved, openScript, prefs, resolveConflict, script, setEditor, snapshot, ui } from './session.svelte';
+  import { currentPage, doc, edited, flush, jump, loadPrefs, moved, openScript, prefs, resolveConflict, script, type ProjectInfo, setEditor, snapshot, ui } from './session.svelte';
   import { countWords } from './tools';
   import Views from './Views.svelte';
 
@@ -120,13 +120,17 @@
       document.head.append(style);
       await loadPrefs();
       try {
-        const projects = await invoke<{ name: string }[]>('list');
+        const projects = await invoke<ProjectInfo[]>('list');
         // bring the single script of the first release into the library
         if (!projects.length) {
           const old = await invoke<string | null>('legacy');
           if (old) await invoke('create', { project: 'My Project', script: 'Untitled', data: old });
         }
-        if (prefs.last) await openScript(prefs.last.project, prefs.last.script);
+        // it may have been renamed, archived or deleted since
+        const last = prefs.last;
+        if (last && projects.some((p) => !p.archived && p.name === last.project && p.scripts.some((s) => s.name === last.script)))
+          await openScript(last.project, last.script);
+        else prefs.last = null;
       } catch (e) {
         ui.problem = String(e);
       }

@@ -180,3 +180,10 @@ test('a 150-page script lays out fast enough to follow typing', () => {
   expect(layout(s).pages.length).toBeGreaterThan(130);
   expect(performance.now() - start).toBeLessThan(500);
 });
+
+test('replacing text during a revision marks only the lines that changed', () => {
+  const before: Line[] = [scene(), a('one cat'), a('two dogs')];
+  const after = tools.replaceAll(before, tools.findAll(before, 'cat'), 'fox');
+  expect(tools.markRevised(before, after, 1).map((l) => l.rev)).toEqual([undefined, 1, undefined]);
+  expect(tools.markRevised(before, after, 0)).toEqual(after);
+});
