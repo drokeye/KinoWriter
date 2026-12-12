@@ -1,4 +1,4 @@
-# SLUGLINE (working title)
+# KinoWriter
 
 A free, open-source, offline screenwriting app for desktop, built with Rust and Tauri.
 
@@ -14,9 +14,7 @@ A free, open-source, offline screenwriting app for desktop, built with Rust and 
 - Optional, customisable Discord Rich Presence (off by default)
 - No accounts, no telemetry, no subscription
 
-The full plan is in the [design spec](docs/superpowers/specs/2026-12-12-slugline-design.md).
-
-The name will change before the first release, because another screenwriting app already uses it.
+The full plan is in the [design spec](docs/superpowers/specs/2026-12-12-kinowriter-design.md).
 
 ## License
 
