@@ -1,3 +1,4 @@
+import { closeHistory } from 'prosemirror-history';
 import { Fragment, Slice } from 'prosemirror-model';
 import { Plugin, type Command } from 'prosemirror-state';
 import { schema, type Element } from './schema';
@@ -24,7 +25,8 @@ export const tab: Command = (state, dispatch) =>
   setType(FLOW[state.selection.$from.parent.attrs.type as Element][1])(state, dispatch);
 
 export const enter: Command = (state, dispatch) => {
-  const tr = state.tr.deleteSelection();
+  // Enter starts a new undo step, so Ctrl+Z goes back line by line
+  const tr = closeHistory(state.tr).deleteSelection();
   const { $from } = tr.selection;
   const line = $from.parent;
   // empty line: the UI opens the element picker instead

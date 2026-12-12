@@ -1,0 +1,43 @@
+/* Every colour that differs between themes is a variable set in these two blocks. */
+:root{color-scheme:dark;--desk:#0f1012;--bar:#191a1e;--paper:#202226;--ink:#e8e8e5;--fg:#ececee;--mut:#a0a5ad;--line:#33363c;--hover:#2a2d33;--stripe:#e8e8e5;--shadow:#0008;--rev:#2f6fb5;--on:#fff}
+:root[data-theme=light]{color-scheme:light;--desk:#d8dce0;--bar:#fbfbfc;--paper:#fff;--ink:#141416;--fg:#15171a;--mut:#535a63;--line:#ccd1d6;--hover:#e9ecef;--stripe:#15171a;--shadow:#0003}
+*{box-sizing:border-box;margin:0}
+body{height:100vh;overflow:hidden;display:flex;flex-direction:column;background:var(--desk);color:var(--fg);font:13px "Segoe UI",system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--fg);outline-offset:1px}
+.grow{flex:1}
+.slate{display:flex;background:var(--bar);border-top:7px solid;border-image:repeating-linear-gradient(115deg,var(--stripe) 0 16px,var(--bar) 16px 32px) 7;overflow:hidden;white-space:nowrap;flex:none}
+.slate>div,.slate>button{text-align:left;padding:4px 18px;border-right:1px solid var(--line);flex:none}
+.slate .scenename{flex:0 1 auto;min-width:0}
+/* fixed width: "Light" and "Dark" must not shift the header */
+.slate>button{width:84px}
+.slate button:hover{background:var(--hover)}
+.slate small{display:block;font-size:10px;letter-spacing:.14em;color:var(--mut)}
+.slate b{display:block;font:700 15px "Courier Prime",monospace;overflow:hidden;text-overflow:ellipsis}
+.scenename b{text-transform:uppercase}
+.problem{background:#8d1f1f;color:#fff;padding:6px 18px}
+.view{flex:1;overflow:auto;min-height:0;padding:0 44px 40px}
+.sheet{width:8.5in;margin:0 auto}
+.ruler{position:sticky;top:0;z-index:2;height:44px;margin-bottom:12px;background:var(--bar) repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px .125in) bottom/100% 7px no-repeat;border-bottom:1px solid var(--line)}
+.ruler button{position:absolute;bottom:8px;font-size:11px;padding:2px 6px;border-left:2px solid var(--fg);white-space:nowrap}
+.ruler button:hover{background:var(--hover)}
+.ruler [aria-pressed=true]{background:var(--rev);border-color:var(--rev);color:var(--on)}
+.page{min-height:11in;background:var(--paper);color:var(--ink);box-shadow:0 2px 14px var(--shadow)}
+/* shortcut: the browser wraps lines; the core layout engine takes over when pagination lands */
+.page .ProseMirror{min-height:11in;padding:1in 1in 1in 1.5in;font:12pt/12pt "Courier Prime","Courier New",monospace;font-variant-ligatures:none;outline:none}
+.page p{--ml:0in;margin:12pt 0 0 var(--ml);position:relative;white-space:pre-wrap;overflow-wrap:anywhere;min-height:12pt}
+.page p:first-child{margin-top:0}
+.page .character{--ml:2.2in;width:3.3in;text-transform:uppercase}
+.page .paren{--ml:1.6in;width:2in;margin-top:0}
+.page .dialogue{--ml:1in;width:3.5in;margin-top:0}
+.page .scene{text-transform:uppercase}
+.page .transition{text-align:right;text-transform:uppercase}
+.page .ProseMirror-focused p.cur{background:var(--hover)}
+/* element pill: part of the line itself, so it follows scroll and zoom without script */
+.page p.cur::before{content:attr(data-t) " ▾";position:absolute;right:calc(100% + 14px);top:-3px;font:12px/18px "Segoe UI",sans-serif;background:var(--rev);color:var(--on);border-radius:99px;padding:0 10px;text-transform:none;white-space:nowrap;cursor:pointer}
+.pop{position:fixed;z-index:20;background:var(--bar);border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 30px var(--shadow);padding:4px;width:200px}
+.pop button{display:flex;width:100%;justify-content:space-between;text-align:left;padding:6px 10px;border-radius:4px}
+.pop button:hover,.pop button:focus{background:var(--hover)}
+.pop kbd{font:11px "Segoe UI",sans-serif;color:var(--mut)}
+@media (max-width:1100px){.sheet{zoom:.78}}
+@media (max-width:820px){.sheet{zoom:.62}}

@@ -65,3 +65,11 @@ test('paste makes one line per text line, undone in one step', () => {
 test('pasting only blank lines pastes nothing', () => {
   expect(pasteLines('\n\n').content.size).toBe(0);
 });
+
+test('one undo takes back one line, not everything typed without a pause', () => {
+  let s = make('action');
+  s = s.apply(s.tr.insertText('one'));
+  s = run(s, enter).state;
+  s = s.apply(s.tr.insertText('two'));
+  expect(lines(run(s, undo).state)).toEqual([['action', 'one']]);
+});
