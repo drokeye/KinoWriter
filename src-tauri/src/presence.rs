@@ -65,8 +65,9 @@ pub fn start() -> Sender<Lines> {
             if let Some(s) = &state {
                 a = a.state(s.as_str());
             }
-            match client.as_mut().map(|c| c.set_activity(a)) {
-                Some(Ok(())) => pending = false,
+            // reading the reply keeps the pipe from filling up over a long session
+            match client.as_mut().map(|c| c.set_activity(a).and_then(|()| c.recv())) {
+                Some(Ok(_)) => pending = false,
                 _ => client = None,
             }
         }
