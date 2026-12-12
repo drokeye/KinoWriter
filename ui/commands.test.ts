@@ -2,7 +2,9 @@ import { expect, test } from 'vitest';
 import { history, undo } from 'prosemirror-history';
 import { EditorState, TextSelection, type Command } from 'prosemirror-state';
 import { autoScene, enter, pasteLines, setType, tab } from './commands';
-import { schema, type Element } from './schema';
+import { suggest } from './editor';
+import type { Element } from './model';
+import { schema } from './schema';
 
 const line = (type: Element, text = '') => schema.node('line', { type }, text ? schema.text(text) : []);
 const make = (type: Element, text = '', pos = text.length + 1) => {
@@ -72,4 +74,21 @@ test('one undo takes back one line, not everything typed without a pause', () =>
   s = run(s, enter).state;
   s = s.apply(s.tr.insertText('two'));
   expect(lines(run(s, undo).state)).toEqual([['action', 'one']]);
+});
+
+test('suggestions finish names, places, times and extensions', () => {
+  const lines = [
+    { type: 'scene' as const, text: 'INT. SHOP - NIGHT' },
+    { type: 'character' as const, text: 'MEERA' },
+    { type: 'scene' as const, text: 'int. sh' },
+    { type: 'character' as const, text: 'me' },
+    { type: 'character' as const, text: 'MEERA (v' },
+    { type: 'scene' as const, text: 'INT. SHOP - ' },
+    { type: 'action' as const, text: 'me' },
+  ];
+  expect(suggest(lines, 2)).toEqual({ from: 5, items: ['SHOP'] });
+  expect(suggest(lines, 3).items).toEqual(['MEERA']);
+  expect(suggest(lines, 4)).toEqual({ from: 6, items: ['(V.O.)'] });
+  expect(suggest(lines, 5).items).toContain('NIGHT');
+  expect(suggest(lines, 6).items).toEqual([]);
 });

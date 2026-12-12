@@ -115,7 +115,7 @@ export function toFountain(script: Script, options: { anonymous?: boolean } = {}
     }
     if (!line.text && line.type !== 'pagebreak') continue;
     let text = writeEmphasis(line, line.text);
-    const inSpeech = speaking && ['paren', 'dialogue', 'lyrics'].includes(line.type);
+    const inSpeech: boolean = speaking && ['paren', 'dialogue', 'lyrics'].includes(line.type);
     speaking = inSpeech || line.type === 'character';
     switch (line.type) {
       case 'scene':

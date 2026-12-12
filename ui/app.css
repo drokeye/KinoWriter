@@ -2,42 +2,151 @@
 :root{color-scheme:dark;--desk:#0f1012;--bar:#191a1e;--paper:#202226;--ink:#e8e8e5;--fg:#ececee;--mut:#a0a5ad;--line:#33363c;--hover:#2a2d33;--stripe:#e8e8e5;--shadow:#0008;--rev:#2f6fb5;--on:#fff}
 :root[data-theme=light]{color-scheme:light;--desk:#d8dce0;--bar:#fbfbfc;--paper:#fff;--ink:#141416;--fg:#15171a;--mut:#535a63;--line:#ccd1d6;--hover:#e9ecef;--stripe:#15171a;--shadow:#0003}
 *{box-sizing:border-box;margin:0}
-body{height:100vh;overflow:hidden;display:flex;flex-direction:column;background:var(--desk);color:var(--fg);font:13px "Segoe UI",system-ui,sans-serif}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-button:focus-visible{outline:2px solid var(--fg);outline-offset:1px}
+[hidden]{display:none!important}
+body{height:100vh;overflow:hidden;background:var(--desk);color:var(--fg);font:13px "Segoe UI",system-ui,sans-serif}
+.app{height:100vh;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;border-radius:4px}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--fg);outline-offset:1px}
+input:not([type=checkbox]),select,textarea{border:1px solid var(--line);border-radius:4px;background:var(--paper);padding:4px 6px;min-width:0}
+kbd{font:11px "Segoe UI",sans-serif;color:var(--mut)}
 .grow{flex:1}
+
 .slate{display:flex;background:var(--bar);border-top:7px solid;border-image:repeating-linear-gradient(115deg,var(--stripe) 0 16px,var(--bar) 16px 32px) 7;overflow:hidden;white-space:nowrap;flex:none}
-.slate>div,.slate>button{text-align:left;padding:4px 18px;border-right:1px solid var(--line);flex:none}
-.slate .scenename{flex:0 1 auto;min-width:0}
-/* fixed width: "Light" and "Dark" must not shift the header */
-.slate>button{width:84px}
-.slate button:hover{background:var(--hover)}
+.slate>div,.slate>label{padding:4px 14px;border-right:1px solid var(--line);flex:none}
+.slate .brand{padding:4px 10px;display:grid;place-items:center}
+.brand img{width:30px;height:30px;display:block}
+.slate .scenename{flex:0 1 260px;min-width:90px}
+.scenename select{border:0;background:var(--bar);padding:0;width:100%;font:700 15px "Courier Prime",monospace}
 .slate small{display:block;font-size:10px;letter-spacing:.14em;color:var(--mut)}
-.slate b{display:block;font:700 15px "Courier Prime",monospace;overflow:hidden;text-overflow:ellipsis}
-.scenename b{text-transform:uppercase}
-.problem{background:#8d1f1f;color:#fff;padding:6px 18px}
-.view{flex:1;overflow:auto;min-height:0;padding:0 44px 40px}
-.sheet{width:8.5in;margin:0 auto}
+.slate b{display:block;font:700 15px "Courier Prime",monospace;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.draft{box-shadow:0 3px 0 var(--rev)}
+
+.menus{display:flex;flex-wrap:wrap;padding:3px 8px;background:var(--bar);border-bottom:1px solid var(--line);position:relative;z-index:10;flex:none}
+.m{position:relative}
+.m>button{padding:5px 9px}
+.m>button:hover,.m.open>button{background:var(--hover)}
+.drop{position:absolute;top:100%;left:0;min-width:260px;max-height:75vh;overflow:auto;background:var(--bar);border:1px solid var(--line);border-radius:6px;padding:4px;box-shadow:0 10px 30px var(--shadow)}
+.drop button,.pop button,.suggest button{display:flex;gap:16px;width:100%;justify-content:space-between;text-align:left;padding:6px 10px;white-space:nowrap}
+.drop button:hover:enabled,.drop button:focus,.pop button:hover,.pop button:focus,.suggest [aria-selected=true]{background:var(--hover)}
+.pop,.suggest{position:fixed;z-index:20;background:var(--bar);border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 30px var(--shadow);padding:4px;width:220px;max-height:80vh;overflow:auto}
+.suggest{width:230px;font-family:"Courier Prime",monospace}
+
+.problem{background:#8d1f1f;color:#fff;padding:6px 18px;flex:none}
+.problem button{text-decoration:underline;margin-left:10px}
+
+.work{flex:1;display:flex;min-height:0}
+.view{flex:1;overflow:auto;min-height:0;min-width:0;padding:0 44px 40px}
+.sheet{margin:0 auto}
 .ruler{position:sticky;top:0;z-index:2;height:44px;margin-bottom:12px;background:var(--bar) repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px .125in) bottom/100% 7px no-repeat;border-bottom:1px solid var(--line)}
-.ruler button{position:absolute;bottom:8px;font-size:11px;padding:2px 6px;border-left:2px solid var(--fg);white-space:nowrap}
+.ruler button{position:absolute;bottom:8px;font-size:11px;padding:2px 6px;border-left:2px solid var(--fg);border-radius:0;white-space:nowrap}
 .ruler button:hover{background:var(--hover)}
 .ruler [aria-pressed=true]{background:var(--rev);border-color:var(--rev);color:var(--on)}
+.thumbs{position:sticky;top:60px;float:right;margin-right:-27px;width:27px;display:flex;flex-direction:column;gap:4px;z-index:1}
+.thumbs button{writing-mode:vertical-rl;background:var(--bar);border:1px solid var(--line);border-left:0;border-radius:0 6px 6px 0;padding:12px 6px;color:var(--mut)}
+.thumbs [aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:700;box-shadow:inset -3px 0 0 var(--rev)}
+
 .page{min-height:11in;background:var(--paper);color:var(--ink);box-shadow:0 2px 14px var(--shadow)}
-/* shortcut: the browser wraps lines; the core layout engine takes over when pagination lands */
-.page .ProseMirror{min-height:11in;padding:1in 1in 1in 1.5in;font:12pt/12pt "Courier Prime","Courier New",monospace;font-variant-ligatures:none;outline:none}
-.page p{--ml:0in;margin:12pt 0 0 var(--ml);position:relative;white-space:pre-wrap;overflow-wrap:anywhere;min-height:12pt}
-.page p:first-child{margin-top:0}
-.page .character{--ml:2.2in;width:3.3in;text-transform:uppercase}
-.page .paren{--ml:1.6in;width:2in;margin-top:0}
-.page .dialogue{--ml:1in;width:3.5in;margin-top:0}
-.page .scene{text-transform:uppercase}
-.page .transition{text-align:right;text-transform:uppercase}
-.page .ProseMirror-focused p.cur{background:var(--hover)}
+.page .ProseMirror{min-height:11in;padding-left:1.5in;font:12pt/12pt "Courier Prime","Courier New",monospace;font-variant-ligatures:none;outline:none}
+/* per element spacing comes from the script's template */
+.page p{position:relative;white-space:pre-wrap;overflow-wrap:anywhere;min-height:12pt}
+.page p.note{color:var(--mut);background:#e8b9001f}
+.page p.synopsis{color:var(--mut)}
+.page p.pagebreak{border-top:2px dashed var(--line)}
+.page p.omitted{text-decoration:line-through;color:var(--mut)}
+.page p.dual{box-shadow:-10px 0 0 -7px var(--rev)}
+.page p.dual::after{content:"⇆ dual";position:absolute;left:100%;top:0;font:11px "Segoe UI",sans-serif;color:var(--mut);white-space:nowrap}
+.page p.revised::after{content:"*";position:absolute;left:calc(100% + 8px);top:0}
+.page p[data-num]::after{content:attr(data-num);position:absolute;left:calc(100% + 20px);top:0}
+.page .ProseMirror-focused p.cur{background-color:var(--hover)}
 /* element pill: part of the line itself, so it follows scroll and zoom without script */
-.page p.cur::before{content:attr(data-t) " ▾";position:absolute;right:calc(100% + 14px);top:-3px;font:12px/18px "Segoe UI",sans-serif;background:var(--rev);color:var(--on);border-radius:99px;padding:0 10px;text-transform:none;white-space:nowrap;cursor:pointer}
-.pop{position:fixed;z-index:20;background:var(--bar);border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 30px var(--shadow);padding:4px;width:200px}
-.pop button{display:flex;width:100%;justify-content:space-between;text-align:left;padding:6px 10px;border-radius:4px}
-.pop button:hover,.pop button:focus{background:var(--hover)}
-.pop kbd{font:11px "Segoe UI",sans-serif;color:var(--mut)}
-@media (max-width:1100px){.sheet{zoom:.78}}
-@media (max-width:820px){.sheet{zoom:.62}}
+.page p.cur::before{content:attr(data-t) " ▾";position:absolute;right:calc(100% + 14px);top:-3px;font:12px/18px "Segoe UI",sans-serif;background:var(--rev);color:var(--on);border-radius:99px;padding:0 10px;text-transform:none;font-style:normal;font-weight:400;text-decoration:none;white-space:nowrap;cursor:pointer}
+.break{display:block;user-select:none;text-transform:none;font-style:normal;font-weight:400;text-decoration:none;text-align:left}
+.break span{display:block}
+.break .more,.break .contd{text-align:center;color:var(--mut)}
+.break .rule{border-top:1px dashed var(--mut);margin:10px 0;text-align:right;font:10px "Segoe UI",sans-serif;color:var(--mut)}
+
+.focus .slate,.focus .menus,.focus .timeline,.focus .ruler,.focus .thumbs{display:none}
+.focus .view{padding-top:20px}
+.preview{width:min(42%,8.9in);overflow:auto;border-left:1px solid var(--line);padding:12px}
+.preview .paper{margin:0 auto 12px;zoom:.55;box-shadow:0 2px 14px var(--shadow)}
+
+.pane{flex:1;overflow:auto;padding:22px}
+.form{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.form label{display:flex;flex-direction:column;gap:4px}
+.notes{flex:1;min-height:300px;resize:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.bar>button,.buttons button,.library header button,.library li>button:not(.open){border:1px solid var(--line);padding:5px 12px;background:var(--bar)}
+.bar>[aria-pressed=true],button.primary,.bar button.primary,.buttons button.primary{background:var(--rev);border-color:var(--rev);color:var(--on)}
+.cards{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.cards li{background:var(--bar);border:1px solid var(--line);border-top:6px solid var(--c);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.cards header button{font:700 14px "Courier Prime",monospace;text-align:left;text-transform:uppercase}
+.cards textarea{resize:vertical;width:100%}
+.cards small{color:var(--mut)}
+.cards footer{display:flex;gap:4px;align-items:center}
+.swatch{width:16px;height:16px;border:1px solid var(--line)}
+.swatch[aria-pressed=true]{outline:2px solid var(--fg)}
+.outline{list-style:none;padding:0;max-width:720px}
+.outline button{text-align:left;padding:3px 6px;width:100%}
+.outline .section,.outline .newact{font-weight:700;margin-top:10px}
+.outline .scene{padding-left:18px;text-transform:uppercase}
+.outline .synopsis{padding-left:36px;color:var(--mut)}
+
+.library{flex:1;overflow:auto;padding:22px;max-width:900px;width:100%;margin:0 auto}
+.library section{border:1px solid var(--line);border-radius:8px;background:var(--bar);margin-bottom:16px;padding:12px}
+.library header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.library h2{font-size:15px;flex:1;min-width:160px}
+.library ul{list-style:none;padding:0}
+.library li{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:4px 0}
+.library .open{flex:1;text-align:left;padding:6px}
+.library .open:hover:enabled{background:var(--hover)}
+.library small,.dialog small{display:block;color:var(--mut)}
+.empty{color:var(--mut);padding:30px 0;text-align:center}
+
+.timeline{background:var(--bar);border-top:1px solid var(--line);padding:6px 10px 8px;flex:none}
+.info{display:flex;gap:18px;color:var(--mut);padding-bottom:5px;white-space:nowrap;overflow:hidden}
+.info b{color:var(--fg);font:700 14px "Courier Prime",monospace}
+.acts,.track{display:flex;gap:2px}
+.acts span{border-top:2px solid var(--line);color:var(--mut);font-size:10px;letter-spacing:.14em;padding:1px 0 2px;min-width:0;overflow:hidden;white-space:nowrap}
+.track{height:42px;padding:2px;overflow-x:auto}
+.clip{min-width:6px;overflow:hidden;white-space:nowrap;text-align:left;padding:3px 4px;background:var(--c);color:#111;font-size:11px;line-height:1.3;border-radius:3px}
+.clip[aria-current=true]{outline:3px solid var(--rev);outline-offset:0}
+
+.shade{position:fixed;inset:0;z-index:30;background:#0007;display:grid;place-items:center;padding:20px}
+.shade.light{background:none;pointer-events:none;place-items:start end;padding-top:110px}
+.dialog{pointer-events:auto;position:relative;background:var(--bar);border:1px solid var(--line);border-radius:10px;box-shadow:0 20px 50px var(--shadow);padding:20px;width:min(460px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.dialog.wide{width:min(900px,100%)}
+.dialog.corner{width:340px}
+.dialog h2{font-size:16px}
+.dialog form{display:flex;flex-direction:column;gap:10px}
+.dialog label{display:grid;grid-template-columns:140px minmax(0,1fr);align-items:center;gap:8px}
+.dialog label.check{display:flex}
+.dialog fieldset{border:1px solid var(--line);border-radius:6px;padding:8px;max-height:150px;overflow:auto}
+.dialog .x{position:absolute;top:8px;right:10px;padding:4px 8px}
+.buttons{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.scroll{overflow:auto;max-height:45vh;display:flex;flex-direction:column;gap:6px;flex:none}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:3px 6px;border-bottom:1px solid var(--line);font-weight:400}
+thead th{font-weight:700}
+td input[type=number]{width:62px}
+.split{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;min-height:200px}
+.split>ul{list-style:none;padding:0;overflow:auto;max-height:60vh}
+.split>ul button{width:100%;text-align:left;padding:5px}
+.split>ul button:hover{background:var(--hover)}
+.split>div{display:flex;flex-direction:column;gap:8px;min-width:0}
+.diff{list-style:none;padding:0;max-height:30vh;overflow:auto;font-family:"Courier Prime",monospace}
+.diff .added{background:#2f8a4c33}
+.diff .removed{background:#b83a3a33}
+/* imitates Discord's own card, so it stays dark in both themes */
+.card{background:#232428;color:#f2f3f5;border-radius:10px;padding:14px;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;bottom:110px;translate:-50% 0;z-index:40;background:var(--fg);color:var(--bar);padding:8px 16px;border-radius:6px;max-width:80vw}
+#print{display:none}
+
+@media (max-width:900px){.preview{display:none}.split{grid-template-columns:1fr}}
+@media print{
+  body{height:auto;overflow:visible;background:#fff}
+  body>:not(#print){display:none!important}
+  #print{display:block}
+  #print .paper{break-after:page}
+}

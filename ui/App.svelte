@@ -1,217 +1,279 @@
 <script lang="ts">
   import { invoke } from '@tauri-apps/api/core';
   import { getCurrentWindow } from '@tauri-apps/api/window';
-  import { baseKeymap, chainCommands } from 'prosemirror-commands';
-  import { closeHistory, history, redo, undo } from 'prosemirror-history';
-  import { keymap } from 'prosemirror-keymap';
-  import type { Node } from 'prosemirror-model';
-  import { EditorState, Plugin, type Command } from 'prosemirror-state';
-  import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
   import { onMount, tick } from 'svelte';
-  import { autoScene, enter, pasteLines, setType, tab } from './commands';
-  import { ELEMENTS, LABELS, type Element } from './schema';
-  import { emptyDoc, fromJSON, toJSON } from './script';
+  import { actions, keyOf, MENUS, pressed, showKey, type Action } from './actions';
+  import { asking, confirmed } from './ask.svelte';
+  import Dialogs from './Dialogs.svelte';
+  import { createEditor } from './editor';
+  import { PAGE_CSS, pagesHtml } from './formats';
+  import Library from './Library.svelte';
+  import logo from './assets/logo.png';
+  import { ELEMENTS, LABELS, REVISION_COLORS, type Element } from './model';
+  import { currentPage, doc, edited, flush, jump, loadPrefs, moved, openScript, prefs, resolveConflict, script, setEditor, snapshot, ui } from './session.svelte';
+  import { countWords } from './tools';
+  import Views from './Views.svelte';
 
-  // left edge of each ruler button, inches from the paper's left edge
   const RULER: [Element, number][] = [
     ['scene', 1.5], ['action', 2.02], ['dialogue', 2.65], ['paren', 3.45], ['character', 4.1], ['transition', 6.3],
   ];
+  const paperWidth = $derived(doc.meta.template.paper === 'a4' ? 8.27 : 8.5);
 
   let host: HTMLElement;
-  let view: EditorView | undefined;
-  let current: Element = $state('scene');
-  let scene = $state('');
-  let savedAt = $state('—');
-  let problem = $state('');
-  let theme = $state(document.documentElement.dataset.theme as 'dark' | 'light');
+  let viewWidth = $state(1200);
+  let open = $state('');
   let pop: { x: number; y: number } | null = $state(null);
   let popEl: HTMLElement | undefined = $state();
+  let ready = $state(false);
 
-  let dirty = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-
-  async function flush() {
-    clearTimeout(timer);
-    timer = undefined;
-    if (!view || !dirty) return true;
-    dirty = false;
-    try {
-      await invoke('save', { data: toJSON(view.state.doc) });
-      savedAt = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-      problem = '';
-      return true;
-    } catch (e) {
-      dirty = true;
-      problem = `Not saved: ${e}. Trying again.`;
-      schedule();
-      return false;
+  // the page shrinks to fit a narrow window or a split view
+  const fit = $derived(viewWidth ? Math.min(1, Math.max(0.4, (viewWidth - 90) / (paperWidth * 96))) : 1);
+  const list = $derived(actions());
+  const usable = (a: Action) => a.always || ui.screen === 'script';
+  const revision = $derived(REVISION_COLORS[doc.meta.settings.revision]);
+  const sceneBefore = $derived(doc.layout?.scenes.filter((s) => s.line <= doc.current.line).at(-1));
+  const pageNow = $derived(currentPage());
+  const preview = $derived.by(() => (ui.split && doc.layout && doc.lines ? pagesHtml(script()) : ''));
+  const total = $derived(doc.layout?.scenes.reduce((n, s) => n + s.rows, 0) || 1);
+  const acts = $derived.by(() => {
+    const out: { name: string; rows: number }[] = [];
+    const starts = doc.lines.flatMap((l, i) => (l.type === 'newact' ? [{ i, name: l.text.toUpperCase() }] : []));
+    if (!starts.length) return out;
+    for (const [n, a] of starts.entries()) {
+      const end = starts[n + 1]?.i ?? Infinity;
+      out.push({ name: a.name, rows: doc.layout?.scenes.filter((s) => s.line > a.i && s.line < end).reduce((t, s) => t + s.rows, 0) ?? 0 });
     }
+    return out;
+  });
+
+  function run(a: Action) {
+    open = '';
+    if (usable(a)) a.run();
   }
-  // not reset on each key, so steady typing still saves every 2 s
-  const schedule = () => (timer ??= setTimeout(flush, 2000));
 
-  function refresh(state: EditorState) {
-    const at = state.selection.$from;
-    current = at.parent.attrs.type;
-    scene = '';
-    for (let i = at.index(0); i >= 0 && !scene; i--) {
-      const line = state.doc.child(i);
-      if (line.attrs.type === 'scene') scene = line.textContent;
+  function onkeydown(e: KeyboardEvent) {
+    // a reload would skip the save on close and lose the last keystrokes
+    if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r')) return e.preventDefault();
+    if (e.key === 'Escape') {
+      if (asking.question) asking.question.done(null);
+      else if (ui.dialog && ui.dialog !== 'conflict') ui.dialog = '';
+      else if (open || pop) (open = ''), (pop = null);
+      else if (ui.focus && !e.defaultPrevented) ui.focus = false;
+      return;
     }
+    if (asking.question || ui.dialog) return;
+    const combo = pressed(e);
+    const action = list.find((a) => keyOf(a) === combo);
+    if (!action) return;
+    e.preventDefault();
+    run(action);
   }
 
   async function openPicker(x: number, y: number) {
-    pop = { x: Math.min(x, innerWidth - 210), y: Math.min(y, innerHeight - 220) };
+    pop = { x: Math.min(x, innerWidth - 210), y: Math.min(y, innerHeight - 340) };
     await tick();
-    popEl?.querySelector<HTMLElement>(`[data-e=${current}]`)?.focus();
+    popEl?.querySelector<HTMLElement>(`[data-e=${doc.current.type}]`)?.focus();
   }
-
+  const PICKS = ELEMENTS.slice(0, 9);
   function pick(type: Element) {
     pop = null;
-    if (!view) return;
-    setType(type)(view.state, view.dispatch);
-    view.focus();
+    editor?.setType(type);
   }
-
-  function popKey(e: KeyboardEvent) {
-    const items = [...popEl!.querySelectorAll('button')];
+  function arrows(e: KeyboardEvent) {
+    const items = [...(e.currentTarget as HTMLElement).querySelectorAll('button')];
     const at = items.indexOf(document.activeElement as HTMLButtonElement);
-    const step = { ArrowDown: 1, ArrowUp: -1, Tab: e.shiftKey ? -1 : 1 }[e.key];
-    if (step) items[(at + step + items.length) % items.length].focus();
-    else if (e.key === 'Escape') (pop = null), view?.focus();
-    else if (ELEMENTS[+e.key - 1]) pick(ELEMENTS[+e.key - 1]);
-    else return;
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    items[(at + step + items.length) % items.length].focus();
     e.preventDefault();
   }
+  function popKey(e: KeyboardEvent) {
+    if (PICKS[+e.key - 1] && !e.ctrlKey) pick(PICKS[+e.key - 1]), e.preventDefault();
+    else arrows(e);
+  }
 
-  const picker: Command = (_state, _dispatch, v) => {
-    const at = v!.coordsAtPos(v!.state.selection.from);
-    openPicker(at.left, at.bottom + 4);
-    return true;
-  };
+  let editor: ReturnType<typeof createEditor> | undefined;
 
-  const currentLine = new Plugin({
-    props: {
-      decorations({ doc, selection }) {
-        const at = selection.$from;
-        const pos = at.before(1);
-        return DecorationSet.create(doc, [Decoration.node(pos, pos + at.parent.nodeSize, { class: 'cur' })]);
-      },
-    },
+  // typewriter scrolling keeps the line being written in the middle
+  $effect(() => {
+    doc.current.line;
+    if (ui.focus) host?.querySelector('p.cur')?.scrollIntoView({ block: 'center' });
   });
-
-  function makeState(doc: Node) {
-    return EditorState.create({
-      doc,
-      plugins: [
-        history(),
-        keymap({
-          Enter: chainCommands(enter, picker),
-          Tab: tab,
-          // lets keyboard users Tab out of the page
-          Escape: (_s, _d, v) => ((v!.dom as HTMLElement).blur(), true),
-          'Mod-z': undo,
-          'Mod-y': redo,
-          'Mod-Shift-z': redo,
-          ...Object.fromEntries(ELEMENTS.map((e, i) => [`Mod-${i + 1}`, setType(e)])),
-        }),
-        keymap(baseKeymap),
-        autoScene,
-        currentLine,
-      ],
-    });
-  }
-
-  function setTheme(next: 'dark' | 'light') {
-    theme = next;
-    document.documentElement.dataset.theme = next;
-    localStorage.setItem('theme', next);
-    getCurrentWindow().setTheme(next);
-  }
+  $effect(() => {
+    if (ready) editor?.view.dom.setAttribute('spellcheck', String(prefs.spellcheck));
+  });
 
   onMount(() => {
     let unlisten: (() => void) | undefined;
+    editor = createEditor(host, {
+      changed: edited,
+      moved,
+      picker: openPicker,
+      revision: () => doc.meta.settings.revision,
+      scriptLines: () => doc.lines,
+    });
+    setEditor(editor);
+    ready = true;
     (async () => {
-      let doc = emptyDoc();
-      let writable = true;
+      const style = document.createElement('style');
+      style.textContent = PAGE_CSS;
+      document.head.append(style);
+      await loadPrefs();
       try {
-        const data = await invoke<string | null>('load');
-        if (data !== null) doc = fromJSON(data);
+        const projects = await invoke<{ name: string }[]>('list');
+        // bring the single script of the first release into the library
+        if (!projects.length) {
+          const old = await invoke<string | null>('legacy');
+          if (old) await invoke('create', { project: 'My Project', script: 'Untitled', data: old });
+        }
+        if (prefs.last) await openScript(prefs.last.project, prefs.last.script);
       } catch (e) {
-        // never overwrite a script we could not read
-        writable = false;
-        problem = `Your script could not be opened, so nothing will be changed or saved: ${e}`;
+        ui.problem = String(e);
       }
-      view = new EditorView(host, {
-        state: makeState(doc),
-        editable: () => writable,
-        attributes: { 'aria-label': 'Screenplay', spellcheck: 'true' },
-        clipboardTextParser: (text) => pasteLines(text),
-        // other apps' HTML runs lines together (Word, browsers), so take their plain text
-        handlePaste(v, e) {
-          const text = e.clipboardData?.getData('text/plain');
-          if (!text || e.clipboardData!.getData('text/html').includes('data-t=')) return false;
-          v.dispatch(closeHistory(v.state.tr).replaceSelection(pasteLines(text)).scrollIntoView());
-          return true;
-        },
-        handleDOMEvents: {
-          // the element pill sits left of the current line
-          mousedown(_v, e) {
-            const line = (e.target as HTMLElement).closest?.('p.cur');
-            if (!line || e.clientX >= line.getBoundingClientRect().left) return false;
-            e.preventDefault();
-            openPicker(e.clientX, e.clientY);
-            return true;
-          },
-        },
-        dispatchTransaction(tr) {
-          view!.updateState(view!.state.apply(tr));
-          refresh(view!.state);
-          if (tr.docChanged && writable) (dirty = true), schedule();
-        },
-      });
-      refresh(view.state);
-      view.focus();
-      getCurrentWindow().setTheme(theme);
       unlisten = await getCurrentWindow().onCloseRequested(async (event) => {
-        if (!(await flush()) && !confirm('Your latest changes could not be saved. Close anyway?')) event.preventDefault();
+        if (ui.screen !== 'script') return;
+        if (await flush()) await snapshot();
+        else if (!(await confirmed({ title: 'Not saved', text: 'Your latest changes could not be saved. Close anyway?', ok: 'Close' }))) event.preventDefault();
       });
     })();
-    return () => (unlisten?.(), view?.destroy());
+    return () => (unlisten?.(), editor?.destroy());
   });
 </script>
 
-<!-- a reload would skip the save on close and lose the last keystrokes -->
 <svelte:window
-  onkeydown={(e) => (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r')) && e.preventDefault()}
-  onpointerdown={(e) => pop && !popEl?.contains(e.target as globalThis.Node) && (pop = null)} />
+  {onkeydown}
+  onpointerdown={(e) => {
+    const target = e.target as HTMLElement;
+    if (pop && !popEl?.contains(target)) pop = null;
+    if (open && !target.closest('.m')) open = '';
+  }}
+/>
 
-<header class="slate">
-  <div class="scenename"><small>SCENE</small><b>{scene || '—'}</b></div>
-  <div><small>ELEMENT</small><b>{LABELS[current]}</b></div>
-  <span class="grow"></span>
-  <div><small>SAVED</small><b>{savedAt}</b></div>
-  <button onclick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-    <small>THEME</small><b>{theme === 'dark' ? 'Light' : 'Dark'}</b>
-  </button>
-</header>
-{#if problem}<div class="problem" role="alert">{problem}</div>{/if}
-<main class="view">
-  <div class="sheet">
-    <div class="ruler" role="toolbar" aria-label="Elements">
-      {#each RULER as [type, x]}
-        <button style="left:{x}in" aria-pressed={current === type} onclick={() => pick(type)} title="Ctrl+{ELEMENTS.indexOf(type) + 1}">
-          {type === 'paren' ? 'Paren' : LABELS[type]}
-        </button>
+<div class="app" class:focus={ui.focus} style="--rev:{revision && doc.meta.settings.revision ? revision[1] : '#2f6fb5'}">
+  <header class="slate">
+    <div class="brand"><img src={logo} alt="KinoWriter" /></div>
+    {#if ui.screen === 'script'}
+      <div><small>PRODUCTION</small><b>{doc.meta.title.title || doc.name}</b></div>
+      <label class="scenename">
+        <small>SCENE ▾</small>
+        <select value={sceneBefore?.line ?? -1} onchange={(e) => jump(+e.currentTarget.value)} aria-label="Go to scene">
+          {#if !sceneBefore}<option value={-1}>—</option>{/if}
+          {#each doc.layout?.scenes ?? [] as s}<option value={s.line}>{s.number}. {s.heading || '(untitled)'}</option>{/each}
+        </select>
+      </label>
+      <div><small>PAGE</small><b>{pageNow} / {doc.layout?.pages.length ?? 1}</b></div>
+      <div><small>RUNNING TIME</small><b>~{doc.layout?.pages.length ?? 1} min</b></div>
+      <div><small>DRAFT</small><b class="draft">{revision && doc.meta.settings.revision ? revision[0] : 'First'}</b></div>
+      <span class="grow"></span>
+      <div><small>SAVED</small><b>{ui.savedAt}</b></div>
+    {:else}
+      <div><small>KINOWRITER</small><b>Library</b></div>
+      <span class="grow"></span>
+    {/if}
+  </header>
+
+  <nav class="menus" aria-label="Menu">
+    {#each MENUS as menu}
+      <div class="m" class:open={open === menu}>
+        <button aria-haspopup="true" aria-expanded={open === menu} onclick={() => (open = open === menu ? '' : menu)} onpointerenter={() => open && (open = menu)}>{menu}</button>
+        {#if open === menu}
+          <div class="drop" role="menu" tabindex="-1" onkeydown={arrows}>
+            {#each list.filter((a) => a.menu === menu) as a}
+              <button role="menuitem" disabled={!usable(a)} onclick={() => run(a)}>
+                <span>{a.checked?.() && usable(a) ? '✓ ' : ''}{a.label}</span><kbd>{showKey(keyOf(a))}</kbd>
+              </button>
+            {/each}
+          </div>
+        {/if}
+      </div>
+    {/each}
+  </nav>
+
+  {#if ui.problem}
+    <div class="problem" role="alert">{ui.problem} <button onclick={() => (ui.problem = '')}>Dismiss</button></div>
+  {/if}
+
+  {#if ui.screen === 'library'}<Library />{/if}
+
+  <div class="work" hidden={ui.screen !== 'script'}>
+    <main class="view" hidden={ui.view !== 'script'} bind:clientWidth={viewWidth}>
+      <div class="sheet" style="width:{paperWidth}in;zoom:{prefs.zoom * fit}">
+        <div class="ruler" role="toolbar" aria-label="Elements">
+          {#each RULER as [type, x]}
+            <button style="left:{x}in" aria-pressed={doc.current.type === type} onclick={() => pick(type)}>{type === 'paren' ? 'Paren' : LABELS[type]}</button>
+          {/each}
+          <button style="left:7.6in" aria-haspopup="true" onclick={(e) => openPicker(e.clientX - 150, e.clientY + 12)}>More ▾</button>
+        </div>
+        <div class="thumbs" role="group" aria-label="Views">
+          {#each [['script', 'Script'], ['title', 'Title page'], ['notes', 'Notes'], ['cards', 'Cards']] as const as [id, label]}
+            <button aria-pressed={ui.view === id} onclick={() => (ui.view = id)}>{label}</button>
+          {/each}
+        </div>
+        <article class="page" bind:this={host}></article>
+      </div>
+    </main>
+    {#if ui.view !== 'script'}<Views />{/if}
+    {#if ui.split && ui.view === 'script'}<aside class="preview" aria-label="Pages">{@html preview}</aside>{/if}
+  </div>
+
+  {#if ui.screen === 'script'}
+    <footer class="timeline">
+      <div class="info">
+        <b>{sceneBefore ? `Scene ${sceneBefore.number}` : '—'}</b>
+        <span>Page {pageNow} of {doc.layout?.pages.length ?? 1} · {countWords(doc.lines)} words · {LABELS[doc.current.type]}</span>
+        {#if doc.meta.settings.pageGoal}<span>Goal: {doc.layout?.pages.length ?? 0} of {doc.meta.settings.pageGoal} pages</span>{/if}
+        {#if doc.meta.settings.pagesLocked}<span>Pages locked</span>{/if}
+      </div>
+      {#if acts.length}<div class="acts">{#each acts as a}<span style="flex:{a.rows || 1}">{a.name}</span>{/each}</div>{/if}
+      <div class="track">
+        {#each doc.layout?.scenes ?? [] as s}
+          <button class="clip" style="flex:{Math.max(s.rows / total, 0.01)};--c:{doc.lines[s.line]?.color ?? '#c9ccd1'}" aria-current={sceneBefore?.line === s.line} title="{s.number}. {s.heading}" onclick={() => jump(s.line)}>
+            {s.number}<br />{s.heading.replace(/^(INT|EXT)[./A-Z]*\s*/, '').split(' - ')[0]}
+          </button>
+        {/each}
+      </div>
+    </footer>
+  {/if}
+
+  {#if pop}
+    <div class="pop" role="menu" tabindex="-1" aria-label="Element" bind:this={popEl} onkeydown={popKey} style="left:{pop.x}px;top:{pop.y}px">
+      {#each PICKS as type, i}
+        <button role="menuitem" data-e={type} onclick={() => pick(type)}>{LABELS[type]}<kbd>{i + 1}</kbd></button>
       {/each}
     </div>
-    <article class="page" bind:this={host}></article>
-  </div>
-</main>
-{#if pop}
-  <div class="pop" role="menu" tabindex="-1" aria-label="Element" bind:this={popEl} onkeydown={popKey} style="left:{pop.x}px;top:{pop.y}px">
-    {#each ELEMENTS as type, i}
-      <button role="menuitem" data-e={type} onclick={() => pick(type)}>{LABELS[type]}<kbd>{i + 1}</kbd></button>
-    {/each}
-  </div>
-{/if}
+  {/if}
+
+  {#if ui.dialog === 'conflict'}
+    <div class="shade">
+      <div class="dialog" role="alertdialog" aria-modal="true" aria-label="The file changed">
+        <h2>This script changed outside KinoWriter</h2>
+        <p>Keep the copy you are looking at, or load the one on disk? The other one is kept in History.</p>
+        <div class="buttons">
+          <button onclick={() => resolveConflict(false)}>Load the one on disk</button>
+          <button class="primary" onclick={() => resolveConflict(true)}>Keep what I see</button>
+        </div>
+      </div>
+    </div>
+  {:else if ui.dialog}
+    <Dialogs />
+  {/if}
+
+  {#if asking.question}
+    {@const q = asking.question}
+    <div class="shade">
+      <form class="dialog" aria-label={q.title} onsubmit={(e) => (e.preventDefault(), q.done(q.input === undefined ? '' : String(new FormData(e.currentTarget).get('answer')).trim()))}>
+        <h2>{q.title}</h2>
+        {#if q.text}<p>{q.text}</p>{/if}
+        <!-- svelte-ignore a11y_autofocus -->
+        {#if q.input !== undefined}<input name="answer" value={q.input} required autofocus aria-label={q.title} />{/if}
+        <div class="buttons">
+          <button type="button" onclick={() => q.done(null)}>Cancel</button>
+          <!-- svelte-ignore a11y_autofocus -->
+          <button class="primary" autofocus={q.input === undefined}>{q.ok ?? 'OK'}</button>
+        </div>
+      </form>
+    </div>
+  {/if}
+
+  {#if ui.toast}<div class="toast" role="status">{ui.toast}</div>{/if}
+</div>
