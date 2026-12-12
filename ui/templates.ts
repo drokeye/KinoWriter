@@ -4,7 +4,7 @@ const s = (left: number, width: number, before: number, enter: Element, tab: Ele
   left, width, before, enter, tab, ...more,
 });
 
-// spec §7 and §8: US feature metrics and the Enter/Tab table
+// US feature metrics and the Enter/Tab table
 const usElements = (): Template['elements'] => ({
   scene: s(1.5, 6, 1, 'action', 'action', { caps: true }),
   action: s(1.5, 6, 1, 'action', 'character'),
