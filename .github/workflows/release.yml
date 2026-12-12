@@ -1,4 +1,4 @@
-# Builds, tests and launches the installers on every system. A tag such as v1.0.0 also makes a draft release.
+# Builds, tests and launches the installers on every system. A tag such as v1.0.0 also publishes a release.
 name: build
 on:
   workflow_dispatch:
@@ -66,7 +66,9 @@ jobs:
           find files -type f -exec sha256sum {} + | sed 's| .*/| |' > SHA256SUMS.txt
           base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME"
           cat > notes.md <<NOTES
-          First test release of KinoWriter, a free, offline screenwriting app.
+          A test release of KinoWriter, a free, offline screenwriting app.
+
+          New in 1.0.1: closing the app while your last change is still unsaved now asks first.
 
           **Windows:** \`.msi\`. **macOS:** \`.dmg\`. **Linux:** \`.AppImage\`, \`.deb\` or \`.rpm\`.
 
