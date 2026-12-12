@@ -1,6 +1,6 @@
 [package]
 name = "kinowriter"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2021"
 license = "MIT"
 
@@ -15,3 +15,8 @@ tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
 trash = "5"
 discord-rich-presence = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

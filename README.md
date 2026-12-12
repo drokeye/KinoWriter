@@ -1,36 +1,37 @@
+<img src="src-tauri/icons/128x128.png" alt="KinoWriter logo" width="96">
+
 # KinoWriter
 
 A free, open-source, offline screenwriting app for desktop, built with Rust and Tauri.
 
-**Status: early. You can type a screenplay; there are no pages or export yet.**
+**Status: 1.0.0, first test release.** Windows is built and tested. macOS and Linux builds come from GitHub Actions and are not tested yet.
 
-## What works now
+- [Install](docs/INSTALL.md)
+- [Testing guide](docs/TESTING.md)
 
-Typing a screenplay in English: US feature spacing, Enter and Tab move between elements, `INT.`/`EXT.` start a scene heading, Ctrl+1 to Ctrl+6 set the element, undo and redo, dark and light themes, autosave of one script.
+## Features
 
-## Run it
+- **Writing:** automatic screenplay formatting, Enter and Tab flow, suggestions for names, places and times, dual dialogue, notes, spellcheck, focus mode, dark and light themes.
+- **Pages:** live page breaks with (MORE) and (CONT'D), title page, headers and footers. Templates for US and A4 features, TV one-hour, half-hour and multi-camera, stage play and audio drama (the last two are beta), all editable.
+- **Organise:** projects, search, archive, index cards, outline, scene colours and synopses, find and replace, rename a character or location, reports and writing goals.
+- **Safety:** autosave every 2 seconds, history with compare and restore, a second backup folder, and no overwriting of a file changed outside the app.
+- **Production:** locked scene numbers and pages with A-pages, revision marks, omitted scenes, sides, watermarks.
+- **Files:** export PDF, Fountain, Final Draft (FDX), Word, HTML and text; print; import Fountain and FDX.
+- **Discord Rich Presence:** off by default; only the text can be changed.
+- No accounts, no telemetry, no subscription.
+
+English only for now. Indian-language scripts are planned.
+
+## Build it
 
 Needs [Rust](https://rustup.rs), Node 22 or newer, and the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for your system.
 
     npm install
-    npm run tauri dev
+    npm run tauri dev      # run
+    npm run tauri build    # installer, in src-tauri/target/release/bundle
 
-Tests: `npm test` and `cargo test --manifest-path src-tauri/Cargo.toml`.
-
-Your script is saved as `script.json` in the `org.kinowriter.desktop` folder of your app data directory (`%APPDATA%` on Windows). `script.json.bak` holds the save before it.
-
-## Planned
-
-- Industry screenplay formatting with customisable templates and title pages
-- Indian-language dialogue alongside English
-- Autosave, backups and draft history, stored on your machine
-- Fountain, Final Draft (FDX), PDF and Word export
-- Production revisions: locked pages, revision colours, scene numbers
-- Optional, customisable Discord Rich Presence (off by default)
-- No accounts, no telemetry, no subscription
-
-The full plan is in the [design spec](docs/superpowers/specs/2026-12-12-kinowriter-design.md).
+Tests: `npm test`, `npm run check` and `cargo test --manifest-path src-tauri/Cargo.toml`.
 
 ## License
 
-[MIT](LICENSE)
+MIT. See [LICENSE](LICENSE) and [third-party notices](THIRD-PARTY.md).
